@@ -38,6 +38,47 @@ Card entrance uses staggered CSS `animation-delay` (`.log-card:nth-child(n)`). M
 - **`escapeHtml()` runs on title/excerpt in card rendering** to prevent XSS, but detail view content is rendered through `renderMarkdownLike()` which produces raw HTML from trusted source (own localStorage data).
 - **Tag parsing** splits on both `,` and `，` (full-width comma), trims whitespace, drops empty strings.
 
+## OpenSpec workflow
+
+This project uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. All changes go through: explore → propose → apply → archive.
+
+### Slash commands
+
+| Command | Purpose |
+|---------|---------|
+| `/opsx:propose` | Create a change + generate all artifacts (proposal, specs, design, tasks) in one step |
+| `/opsx:new` | Start a new change, step through artifacts one at a time |
+| `/opsx:explore` | Think through a problem before committing to direction (no code changes) |
+| `/opsx:apply` | Implement tasks from a change |
+| `/opsx:continue` | Continue working on an existing change |
+| `/opsx:ff` | Fast-forward: create all artifacts at once |
+| `/opsx:verify` | Verify implementation matches artifacts |
+| `/opsx:archive` | Archive a completed change |
+| `/opsx:sync` | Sync specs after archive |
+| `/opsx:bulk-archive` | Archive multiple changes at once |
+| `/opsx:onboard` | Guided tutorial through a complete workflow cycle |
+
+### Directory structure
+
+```
+openspec/                    ← OpenSpec root (created by `openspec init`)
+├── specs/                   ← Current system specs (source of truth)
+└── changes/                 ← Active and archived changes
+    ├── <change-name>/       ← One folder per change
+    │   ├── proposal.md      ← Why + what at a high level
+    │   ├── design.md        ← Technical decisions and tradeoffs
+    │   ├── specs/           ← Detailed requirements (WHEN/THEN/AND format)
+    │   └── tasks.md         ← Implementation checklist
+    └── archive/             ← Completed changes (decision history)
+```
+
+### Typical flow
+
+1. `/opsx:propose "add search highlighting"` — generates all artifacts
+2. Review proposal, specs, design, tasks — refine as needed
+3. `/opsx:apply` — implements tasks one by one, checking boxes
+4. `/opsx:archive` — moves change to archive, updates main specs
+
 ## Validation
 
 ```bash
