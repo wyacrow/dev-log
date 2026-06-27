@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevLog — 开发日志</title>
+<!-- 阻塞脚本：在 CSS 解析前设置主题，避免页面闪烁 -->
+<script>
+(function(){
+  try{
+    var t=localStorage.getItem('devlog_theme');
+    document.documentElement.setAttribute('data-theme',t||(window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+  }catch(e){}
+})();
+</script>
+<style>
+/* ============================================
+   CSS Custom Properties & Theme
+   ============================================ */
+:root {
+  --font-sans: 'Inter', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace;
+  --transition-fast: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 320ms cubic-bezier(0.65, 0, 0.35, 1);
+  --transition-bounce: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.08);
+  --shadow-xl: 0 24px 64px rgba(0,0,0,0.12);
+}
+
+[data-theme="light"] {
+  --bg: #fafbfc;
+  --bg-card: #ffffff;
+  --bg-input: #f1f3f5;
+  --bg-hover: #f5f6f8;
+  --bg-modal: rgba(255,255,255,0.85);
+  --text: #1a1d23;
+  --text-secondary: #6b7280;
+  --text-tertiary: #9ca3af;
+  --border: #e5e7eb;
+  --border-light: #f0f1f3;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: #eef2ff;
+  --accent-glow: rgba(99,102,241,0.15);
+  --tag-bg: #f3f4f6;
+  --tag-text: #4b5563;
+  --tag-hover: #e5e7eb;
+  --code-bg: #f1f3f5;
+  --overlay: rgba(15,15,20,0.4);
+  --gradient-hero: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+}
+
+[data-theme="dark"] {
+  --bg: #0d0d17;
+  --bg-card: #161625;
+  --bg-input: #1e1e30;
+  --bg-hover: #1c1c30;
+  --bg-modal: rgba(22,22,37,0.9);
+  --text: #e8e8ed;
+  --text-secondary: #a0a0b8;
+  --text-tertiary: #6b6b80;
+  --border: #2a2a3e;
+  --border-light: #222238;
+  --accent: #818cf8;
+  --accent-hover: #6366f1;
+  --accent-soft: #1e1e3a;
+  --accent-glow: rgba(129,140,248,0.2);
+  --tag-bg: #1e1e32;
+  --tag-text: #b0b0cc;
+  --tag-hover: #2a2a42;
+  --code-bg: #1a1a30;
+  --overlay: rgba(0,0,0,0.6);
+  --gradient-hero: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+}
+
+/* ============================================
+   Reset & Base
+   ============================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  min-height: 100vh;
+  transition: background var(--transition-smooth), color var(--transition-smooth);
+}
+
+/* ============================================
+   Layout
+   ============================================ */
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ============================================
+   Header
+   ============================================ */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid transparent;
+  transition: background var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
+}
+
+.header.scrolled {
+  border-bottom-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.logo-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.6); opacity: 0.6; }
+}
+
+.logo-text {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.logo-sub {
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ============================================
+   Buttons
+   ============================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 8px 18px;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:active { transform: scale(0.96); }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 4px 16px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 8px 10px;
+}
+
+.btn-ghost:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1.2rem;
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-icon:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.btn-icon:active { transform: scale(0.9); }
+
+.theme-toggle {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+
+.theme-toggle svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  transition: all var(--transition-bounce);
+}
+
+[data-theme="light"] .theme-toggle .icon-sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
+[data-theme="light"] .theme-toggle .icon-moon { opacity: 1; transform: rotate(0) scale(1); }
+[data-theme="dark"] .theme-toggle .icon-sun { opacity: 1; transform: rotate(0) scale(1); }
+[data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+
+/* ============================================
+   Hero
+   ============================================ */
+.hero {
+  padding: 48px 0 36px;
+  text-align: center;
+  animation: fade-in-up 0.6s var(--transition-smooth) both;
+}
+
+.hero-title {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  margin-bottom: 8px;
+  background: var(--gradient-hero);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+/* ============================================
+   Filter Bar
+   ============================================ */
+.filter-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  animation: fade-in-up 0.6s var(--transition-smooth) 0.1s both;
+}
+
+.search-wrap {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  font-size: 1rem;
+  pointer-events: none;
+  transition: color var(--transition-fast);
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px 14px 10px 40px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  transition: all var(--transition-fast);
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.search-input::placeholder { color: var(--text-tertiary); }
+
+.tag-filter {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.tag-pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.tag-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tag-pill.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.tag-pill-count {
+  margin-left: 4px;
+  opacity: 0.7;
+  font-size: 0.7rem;
+}
+
+/* ============================================
+   Log Cards
+   ============================================ */
+.logs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.log-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  cursor: pointer;
+  transition: all var(--transition-smooth);
+  position: relative;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: card-enter 0.5s var(--transition-smooth) forwards;
+}
+
+.log-card:hover {
+  border-color: var(--border);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
+}
+
+.log-card:active { transform: scale(0.995); }
+
+@keyframes card-enter {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.log-card:nth-child(1) { animation-delay: 0.15s; }
+.log-card:nth-child(2) { animation-delay: 0.22s; }
+.log-card:nth-child(3) { animation-delay: 0.29s; }
+.log-card:nth-child(4) { animation-delay: 0.36s; }
+.log-card:nth-child(5) { animation-delay: 0.43s; }
+.log-card:nth-child(6) { animation-delay: 0.50s; }
+.log-card:nth-child(7) { animation-delay: 0.57s; }
+.log-card:nth-child(8) { animation-delay: 0.64s; }
+.log-card:nth-child(9) { animation-delay: 0.71s; }
+.log-card:nth-child(10) { animation-delay: 0.78s; }
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.card-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  line-height: 1.4;
+  flex: 1;
+}
+
+.card-date {
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+
+.card-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.card-tag {
+  font-size: 0.72rem;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  font-weight: 500;
+  transition: all var(--transition-fast);
+}
+
+.card-tag:hover {
+  background: var(--tag-hover);
+}
+
+.card-excerpt {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: all var(--transition-fast);
+}
+
+.log-card:hover .card-actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card-action-btn {
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-family: var(--font-sans);
+}
+
+.card-action-btn:hover { background: var(--bg-hover); color: var(--text); }
+.card-action-btn.danger:hover { background: #fef2f2; color: #ef4444; }
+
+/* ============================================
+   Empty State
+   ============================================ */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  animation: fade-in-up 0.5s var(--transition-smooth) both;
+}
+
+.empty-icon {
+  font-size: 3.5rem;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.empty-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.empty-desc {
+  font-size: 0.9rem;
+  color: var(--text-tertiary);
+}
+
+/* ============================================
+   Modal
+   ============================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--overlay);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-smooth);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal {
+  background: var(--bg-card);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  width: 100%;
+  max-width: 700px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform var(--transition-bounce);
+  box-shadow: var(--shadow-xl);
+}
+
+.modal-overlay.open .modal { transform: translateY(0); }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.modal-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.modal-close:hover { background: var(--border); color: var(--text); }
+
+.modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+
+.form-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.form-input, .form-textarea {
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  transition: all var(--transition-fast);
+  outline: none;
+  resize: vertical;
+}
+
+.form-input:focus, .form-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.form-textarea {
+  min-height: 200px;
+  font-family: var(--font-sans);
+  line-height: 1.7;
+}
+
+.form-hint {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+
+.modal-footer {
+  padding: 16px 24px 24px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border-light);
+}
+
+/* ============================================
+   Detail View
+   ============================================ */
+.detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-smooth);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  padding: 24px;
+}
+
+.detail-overlay.open { opacity: 1; pointer-events: auto; }
+
+.detail-panel {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 700px;
+  max-height: 85vh;
+  overflow-y: auto;
+  transform: scale(0.92) translateY(20px);
+  transition: transform var(--transition-bounce);
+  box-shadow: var(--shadow-xl);
+}
+
+.detail-overlay.open .detail-panel { transform: scale(1) translateY(0); }
+
+.detail-close {
+  position: sticky;
+  top: 16px;
+  float: right;
+  margin-right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  z-index: 10;
+}
+
+.detail-close:hover { background: var(--border); color: var(--text); }
+
+.detail-content { padding: 28px 32px 32px; }
+
+.detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.detail-date {
+  font-size: 0.85rem;
+  color: var(--text-tertiary);
+}
+
+.detail-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.detail-tag {
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.detail-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin-bottom: 20px;
+  color: var(--text);
+}
+
+.detail-body {
+  font-size: 0.95rem;
+  color: var(--text);
+  line-height: 1.8;
+}
+
+.detail-body p { margin-bottom: 12px; }
+.detail-body code {
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+.detail-body pre {
+  background: var(--code-bg);
+  padding: 16px;
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.detail-body pre code {
+  background: none;
+  padding: 0;
+}
+
+.detail-body h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 20px 0 8px;
+}
+
+.detail-body ul, .detail-body ol { margin-bottom: 12px; padding-left: 24px; }
+.detail-body li { margin-bottom: 4px; }
+.detail-body a { color: var(--accent); text-decoration: underline; }
+
+/* ============================================
+   Toast
+   ============================================ */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+  animation: toast-in 0.4s var(--transition-bounce), toast-out 0.3s var(--transition-fast) 2.5s forwards;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast.success { border-left: 3px solid #10b981; }
+.toast.error { border-left: 3px solid #ef4444; }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(60px) scale(0.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes toast-out {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(60px) scale(0.9); }
+}
+
+/* ============================================
+   Keyframes
+   ============================================ */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================
+   Footer
+   ============================================ */
+.footer {
+  text-align: center;
+  padding: 40px 24px;
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+  border-top: 1px solid var(--border-light);
+  margin-top: 48px;
+}
+
+/* ============================================
+   Responsive
+   ============================================ */
+@media (max-width: 600px) {
+  .hero-title { font-size: 1.7rem; }
+  .hero { padding: 32px 0 24px; }
+  .container { padding: 0 16px; }
+  .log-card { padding: 18px; }
+  .card-title { font-size: 1.05rem; }
+  .modal { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .detail-panel { border-radius: var(--radius-md); }
+  .detail-content { padding: 20px; }
+  .header-inner { padding: 12px 16px; }
+  .filter-bar { gap: 8px; }
+}
+
+@media (max-width: 400px) {
+  .btn-primary span.btn-label { display: none; }
+  .btn-primary { padding: 8px 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header" id="header">
+  <div class="header-inner">
+    <a href="#" class="logo" onclick="location.reload()">
+      <span class="logo-dot"></span>
+      <span class="logo-text">DevLog</span>
+      <span class="logo-sub">/日记</span>
+    </a>
+    <div class="header-actions">
+      <button class="btn-icon theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题">
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="btn btn-primary" id="btnNewPost">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span class="btn-label">新日志</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Main Content -->
+<main class="container">
+  <!-- Hero -->
+  <section class="hero">
+    <h1 class="hero-title">开发日志</h1>
+    <p class="hero-sub">记录每一次思考、每一段代码、每一个突破</p>
+  </section>
+
+  <!-- Search & Filter -->
+  <section class="filter-bar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索日志…" autocomplete="off">
+    </div>
+    <div class="tag-filter" id="tagFilter"></div>
+  </section>
+
+  <!-- Logs List -->
+  <section class="logs-list" id="logsList"></section>
+
+  <!-- Empty State -->
+  <div class="empty-state" id="emptyState" style="display:none">
+    <div class="empty-icon">📝</div>
+    <div class="empty-title">还没有日志</div>
+    <div class="empty-desc">点击右上角的「新日志」开始记录吧</div>
+  </div>
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+  <span>DevLog · 个人开发日志 · <span id="logCount">0</span> 篇记录</span>
+</footer>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- New/Edit Post Modal -->
+<div class="modal-overlay" id="editorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="editorTitle">新建日志</span>
+      <button class="modal-close" id="btnCloseEditor">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="postTitle">标题</label>
+        <input type="text" class="form-input" id="postTitle" placeholder="今天做了什么…" maxlength="120">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="postTags">标签</label>
+        <input type="text" class="form-input" id="postTags" placeholder="用逗号分隔，如：React, TypeScript, 性能优化" maxlength="200">
+        <span class="form-hint">用逗号分隔多个标签</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="postContent">内容</label>
+        <textarea class="form-textarea" id="postContent" placeholder="记录你的开发心得…&#10;&#10;支持 Markdown 风格排版：&#10;# 标题&#10;**粗体**  *斜体*&#10;- 列表项&#10;`代码片段`"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="btnCancelEditor">取消</button>
+      <button class="btn btn-primary" id="btnSavePost">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail View Modal -->
+<div class="detail-overlay" id="detailModal">
+  <div class="detail-panel">
+    <button class="detail-close" id="btnCloseDetail">✕</button>
+    <div class="detail-content" id="detailContent"></div>
+  </div>
+</div>
+
+<script>
+// ============================================
+// DevLog App
+// ============================================
+(function() {
+  'use strict';
+
+  // ── State ──────────────────────────────────
+  const STORAGE_KEY = 'devlog_posts';
+  const THEME_KEY = 'devlog_theme';
+
+  let posts = [];
+  let editingId = null;
+  let activeTag = null;
+
+  // ── DOM Refs ──────────────────────────────
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => document.querySelectorAll(sel);
+
+  const $header = $('#header');
+  const $themeToggle = $('#themeToggle');
+  const $btnNewPost = $('#btnNewPost');
+  const $searchInput = $('#searchInput');
+  const $tagFilter = $('#tagFilter');
+  const $logsList = $('#logsList');
+  const $emptyState = $('#emptyState');
+  const $logCount = $('#logCount');
+  const $toastContainer = $('#toastContainer');
+
+  const $editorModal = $('#editorModal');
+  const $editorTitle = $('#editorTitle');
+  const $postTitle = $('#postTitle');
+  const $postTags = $('#postTags');
+  const $postContent = $('#postContent');
+  const $btnSavePost = $('#btnSavePost');
+
+  const $detailModal = $('#detailModal');
+  const $detailContent = $('#detailContent');
+
+  // ── Demo Data ──────────────────────────────
+  const DEMO_POSTS = [
+    {
+      id: 'demo-1',
+      title: '使用 React Server Components 重构数据层',
+      tags: ['React', 'Next.js', '架构'],
+      content: '## 背景\n\n最近将项目的数据获取层从传统的客户端 `useEffect` + `fetch` 迁移到了 **React Server Components** 模式。\n\n## 改进点\n\n- 首屏加载时间减少 **40%**\n- JavaScript bundle 体积缩小约 25KB\n- 数据流更加清晰，避免了瀑布式请求\n\n## 踩坑记录\n\n`use client` 和 Server Component 的边界划分需要特别注意——不要在 Server Component 中直接使用浏览器 API。\n\n```tsx\n// ❌ 错误示范\n"use server"\nconst Comp = () => {\n  const w = window.innerWidth; // ReferenceError!\n}\n```\n\n总体来说这次重构非常值得，后续会考虑在更多页面推广。',
+      date: '2026-06-25T14:30:00'
+    },
+    {
+      id: 'demo-2',
+      title: 'CSS Container Queries 实战笔记',
+      tags: ['CSS', '前端', '响应式'],
+      content: '终于在实际项目中用上了 **Container Queries**！\n\n以前做响应式只能依赖 `@media` 查询视口宽度，但组件级别的自适应需求一直是个痛点。\n\n### 实际场景\n\n一个可以在侧边栏和主内容区之间拖拽的面板，内部组件需要根据自身容器宽度调整布局：\n\n```css\n.card-grid {\n  container-type: inline-size;\n}\n\n@container (min-width: 400px) {\n  .card { grid-template-columns: repeat(2, 1fr); }\n}\n```\n\n浏览器支持已经相当不错（Chrome 105+, Safari 16+），生产环境可用！',
+      date: '2026-06-22T10:00:00'
+    },
+    {
+      id: 'demo-3',
+      title: '搭建个人 CI/CD 流水线的一些思考',
+      tags: ['DevOps', 'CI/CD', '工具'],
+      content: '这周花时间重新梳理了个人项目的 CI/CD 流程。\n\n### 最终选型\n\n- **代码托管**: GitHub\n- **CI**: GitHub Actions\n- **部署**: 静态站点 → Cloudflare Pages，后端服务 → Railway\n- **监控**: 简单的 Uptime Robot + 自定义 health check\n\n### 关键原则\n\n1. **保持简单** — 个人项目不需要复杂的多阶段部署\n2. **快速反馈** — CI 控制在 3 分钟内\n3. **一键回滚** — 保留最近 5 个版本的构建产物\n\n> "The best infrastructure is the one you don\'t have to think about."',
+      date: '2026-06-18T21:15:00'
+    },
+    {
+      id: 'demo-4',
+      title: 'TypeScript 5.5 的类型收窄改进',
+      tags: ['TypeScript', '语言特性'],
+      content: 'TypeScript 5.5 带来了一个很实用的改进：**Inferred Type Predicates**。\n\n### 之前\n\n```typescript\nconst nums = [1, 2, null, 4, undefined];\nconst filtered = nums.filter(n => n != null);\n// filtered 类型仍然是 (number | null | undefined)[]\n```\n\n### 现在\n\n```typescript\nconst filtered = nums.filter(n => n != null);\n// filtered 类型自动推断为 number[]\n```\n\n这种"就该这样工作"的体验提升，正是 TypeScript 越来越成熟的表现。不再需要手动写类型断言或 `.filter((x): x is number => ...)` 了。',
+      date: '2026-06-15T08:45:00'
+    }
+  ];
+
+  // ── Persistence ────────────────────────────
+  function loadPosts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        posts = JSON.parse(raw);
+      } else {
+        posts = [...DEMO_POSTS];
+        savePosts();
+      }
+    } catch (e) {
+      posts = [...DEMO_POSTS];
+    }
+  }
+
+  function savePosts() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+    } catch (e) {
+      showToast('保存失败，存储空间不足', 'error');
+    }
+  }
+
+  // ── Theme ──────────────────────────────────
+  function loadTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const theme = saved || (prefersDark ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem(THEME_KEY, next);
+  }
+
+  // ── Toast ──────────────────────────────────
+  function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `<span>${type === 'success' ? '✓' : '✕'}</span> ${message}`;
+    $toastContainer.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+  }
+
+  // ── Helpers ────────────────────────────────
+  function formatDate(iso) {
+    const d = new Date(iso);
+    const now = new Date();
+    const diff = now - d;
+    const mins = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if (mins < 1) return '刚刚';
+    if (mins < 60) return `${mins} 分钟前`;
+    if (hours < 24) return `${hours} 小时前`;
+    if (days < 7) return `${days} 天前`;
+
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getAllTags() {
+    const map = new Map();
+    posts.forEach(p => {
+      p.tags.forEach(t => {
+        map.set(t, (map.get(t) || 0) + 1);
+      });
+    });
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }
+
+  function parseTags(input) {
+    return input
+      .split(/[,，]/)
+      .map(t => t.trim())
+      .filter(Boolean);
+  }
+
+  function renderMarkdownLike(text) {
+    let html = text
+      // Headings
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^# (.+)$/gm, '<h3>$1</h3>')
+      // Bold & Italic
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      // Inline code
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      // Code blocks
+      .replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+      // Blockquote
+      .replace(/^> (.+)$/gm, '<blockquote style="border-left:3px solid var(--accent);padding-left:12px;margin:8px 0;color:var(--text-secondary);">$1</blockquote>')
+      // Unordered lists
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      // Ordered lists
+      .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+      // Line breaks to paragraphs
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/\n/g, '<br>');
+
+    // Wrap consecutive <li> in <ul>
+    html = html.replace(/((?:<li>.*?<\/li><br>?)+)/g, '<ul>$1</ul>');
+    html = html.replace(/<br><\/ul>/g, '</ul>');
+
+    return '<p>' + html + '</p>';
+  }
+
+  // ── Render ─────────────────────────────────
+  function getFilteredPosts() {
+    let filtered = [...posts];
+
+    // Search
+    const query = $searchInput.value.trim().toLowerCase();
+    if (query) {
+      filtered = filtered.filter(p =>
+        p.title.toLowerCase().includes(query) ||
+        p.content.toLowerCase().includes(query) ||
+        p.tags.some(t => t.toLowerCase().includes(query))
+      );
+    }
+
+    // Tag filter
+    if (activeTag) {
+      filtered = filtered.filter(p => p.tags.includes(activeTag));
+    }
+
+    return filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+  }
+
+  function renderTagFilters() {
+    const tags = getAllTags();
+    $tagFilter.innerHTML = tags.map(([tag, count]) =>
+      `<span class="tag-pill${activeTag === tag ? ' active' : ''}" data-tag="${tag}">
+        ${tag}<span class="tag-pill-count">${count}</span>
+      </span>`
+    ).join('');
+  }
+
+  function renderLogs() {
+    const filtered = getFilteredPosts();
+
+    if (filtered.length === 0) {
+      $logsList.innerHTML = '';
+      $emptyState.style.display = 'block';
+    } else {
+      $emptyState.style.display = 'none';
+      $logsList.innerHTML = filtered.map((p, i) => `
+        <article class="log-card" style="animation-delay:${i * 0.06}s" data-id="${p.id}">
+          <div class="card-header">
+            <h2 class="card-title">${escapeHtml(p.title)}</h2>
+            <time class="card-date" datetime="${p.date}">${formatDate(p.date)}</time>
+          </div>
+          <div class="card-tags">
+            ${p.tags.map(t => `<span class="card-tag">${escapeHtml(t)}</span>`).join('')}
+          </div>
+          <p class="card-excerpt">${escapeHtml(stripMarkdown(p.content).substring(0, 180))}</p>
+          <div class="card-actions">
+            <button class="card-action-btn" data-action="view" data-id="${p.id}">查看</button>
+            <button class="card-action-btn" data-action="edit" data-id="${p.id}">编辑</button>
+            <button class="card-action-btn danger" data-action="delete" data-id="${p.id}">删除</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    $logCount.textContent = posts.length;
+  }
+
+  function renderAll() {
+    renderTagFilters();
+    renderLogs();
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function stripMarkdown(text) {
+    return text
+      .replace(/#{1,3}\s/g, '')
+      .replace(/\*\*/g, '')
+      .replace(/\*/g, '')
+      .replace(/`/g, '')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/> /g, '')
+      .replace(/- /g, '')
+      .replace(/\n/g, ' ');
+  }
+
+  // ── Editor Modal ───────────────────────────
+  function openEditor(postId = null) {
+    editingId = postId;
+    if (postId) {
+      const post = posts.find(p => p.id === postId);
+      if (!post) return;
+      $editorTitle.textContent = '编辑日志';
+      $postTitle.value = post.title;
+      $postTags.value = post.tags.join(', ');
+      $postContent.value = post.content;
+    } else {
+      $editorTitle.textContent = '新建日志';
+      $postTitle.value = '';
+      $postTags.value = '';
+      $postContent.value = '';
+    }
+    $editorModal.classList.add('open');
+    $postTitle.focus();
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeEditor() {
+    $editorModal.classList.remove('open');
+    document.body.style.overflow = '';
+    editingId = null;
+  }
+
+  function savePost() {
+    const title = $postTitle.value.trim();
+    const tags = parseTags($postTags.value);
+    const content = $postContent.value.trim();
+
+    if (!title) { showToast('请输入标题', 'error'); $postTitle.focus(); return; }
+    if (!content) { showToast('请输入内容', 'error'); $postContent.focus(); return; }
+    if (tags.length === 0) { showToast('请至少添加一个标签', 'error'); return; }
+
+    if (editingId) {
+      const idx = posts.findIndex(p => p.id === editingId);
+      if (idx !== -1) {
+        posts[idx] = { ...posts[idx], title, tags, content, date: posts[idx].date };
+        showToast('日志已更新');
+      }
+    } else {
+      posts.unshift({
+        id: generateId(),
+        title,
+        tags,
+        content,
+        date: new Date().toISOString()
+      });
+      showToast('日志已创建');
+    }
+
+    savePosts();
+    closeEditor();
+    renderAll();
+  }
+
+  function generateId() {
+    return 'post-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8);
+  }
+
+  // ── Detail Modal ───────────────────────────
+  function openDetail(postId) {
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+
+    $detailContent.innerHTML = `
+      <div class="detail-meta">
+        <time class="detail-date">${formatDate(post.date)}</time>
+        <div class="detail-tags">${post.tags.map(t => `<span class="detail-tag">${escapeHtml(t)}</span>`).join('')}</div>
+      </div>
+      <h1 class="detail-title">${escapeHtml(post.title)}</h1>
+      <div class="detail-body">${renderMarkdownLike(post.content)}</div>
+      <div style="margin-top:28px;padding-top:16px;border-top:1px solid var(--border-light);display:flex;gap:8px;">
+        <button class="btn btn-ghost" data-action="edit-detail" data-id="${post.id}">编辑</button>
+        <button class="btn btn-ghost" data-action="delete-detail" data-id="${post.id}" style="color:#ef4444">删除</button>
+      </div>
+    `;
+
+    $detailModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeDetail() {
+    $detailModal.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  // ── Delete ─────────────────────────────────
+  function deletePost(postId) {
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+    if (!confirm(`确定要删除「${post.title}」吗？此操作不可撤销。`)) return;
+
+    posts = posts.filter(p => p.id !== postId);
+    savePosts();
+    closeDetail();
+    renderAll();
+    showToast('日志已删除');
+  }
+
+  // ── Event Delegation ───────────────────────
+  $logsList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) {
+      // Click on card (not action buttons) → view detail
+      const card = e.target.closest('.log-card');
+      if (card && card.dataset.id) openDetail(card.dataset.id);
+      return;
+    }
+
+    const id = btn.dataset.id;
+    switch (btn.dataset.action) {
+      case 'view': openDetail(id); break;
+      case 'edit': openEditor(id); break;
+      case 'delete': deletePost(id); break;
+    }
+  });
+
+  $detailContent.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    switch (btn.dataset.action) {
+      case 'edit-detail': closeDetail(); openEditor(id); break;
+      case 'delete-detail': deletePost(id); break;
+    }
+  });
+
+  // ── Tag Filter Click ───────────────────────
+  $tagFilter.addEventListener('click', (e) => {
+    const pill = e.target.closest('.tag-pill');
+    if (!pill) return;
+    const tag = pill.dataset.tag;
+    activeTag = activeTag === tag ? null : tag;
+    renderAll();
+  });
+
+  // ── Search Input ───────────────────────────
+  let searchTimeout;
+  $searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(renderLogs, 150);
+  });
+
+  // ── Button Events ──────────────────────────
+  $btnNewPost.addEventListener('click', () => openEditor(null));
+  $themeToggle.addEventListener('click', toggleTheme);
+  $('#btnCloseEditor').addEventListener('click', closeEditor);
+  $('#btnCancelEditor').addEventListener('click', closeEditor);
+  $('#btnSavePost').addEventListener('click', savePost);
+  $('#btnCloseDetail').addEventListener('click', closeDetail);
+
+  // ── Modal Overlay Click ────────────────────
+  $editorModal.addEventListener('click', (e) => {
+    if (e.target === $editorModal) closeEditor();
+  });
+  $detailModal.addEventListener('click', (e) => {
+    if (e.target === $detailModal) closeDetail();
+  });
+
+  // ── Keyboard Shortcuts ────────────────────
+  document.addEventListener('keydown', (e) => {
+    // Escape to close modals
+    if (e.key === 'Escape') {
+      if ($editorModal.classList.contains('open')) { closeEditor(); return; }
+      if ($detailModal.classList.contains('open')) { closeDetail(); return; }
+    }
+    // Ctrl/Cmd+K to focus search
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      $searchInput.focus();
+      $searchInput.select();
+    }
+    // Ctrl/Cmd+N for new post
+    if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+      e.preventDefault();
+      openEditor(null);
+    }
+    // Ctrl/Cmd+Enter to save in editor
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && $editorModal.classList.contains('open')) {
+      e.preventDefault();
+      savePost();
+    }
+  });
+
+  // ── Header Scroll Effect ──────────────────
+  let scrollTicking = false;
+  window.addEventListener('scroll', () => {
+    if (!scrollTicking) {
+      requestAnimationFrame(() => {
+        $header.classList.toggle('scrolled', window.scrollY > 10);
+        scrollTicking = false;
+      });
+      scrollTicking = true;
+    }
+  }, { passive: true });
+
+  // ── Init ──────────────────────────────────
+  function init() {
+    loadTheme();
+    loadPosts();
+    renderAll();
+
+    // Focus hint in search
+    $searchInput.placeholder = '搜索日志… (Ctrl+K)';
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
